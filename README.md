@@ -1,32 +1,46 @@
-# bitcoin-quantum-tools
+<p align="center"><img src=".github/preview.png" alt="bitcoin-quantum-tools" width="100%"></p>
 
-Watch-only Bitcoin tools for one specific risk: coins sitting behind a public key that is already visible on-chain.
+Watch-only Bitcoin tools that find coins sitting behind an already-revealed public key and draft an unsigned PSBT to
+move them to fresh addresses.
 
-- **`explain`**: what each address type shows of its public key and when, in plain words. Works offline.
-- **`audit`**: give it addresses, an xpub/ypub/zpub or a descriptor. It lists the coins that sit behind a revealed
-  key. It reads public data from Esplora APIs (mempool.space and blockstream.info by default) and keeps to a
-  polite request rate.
-- **`plan-move`**: builds an **unsigned** PSBT (BIP-174) that moves those coins to fresh, never-used addresses that
-  you take from your own wallet. It has fee-rate options and a dry-run summary.
+[qloak-ai.xyz](https://qloak-ai.xyz) · [X](https://x.com/qloakai) · [All repos](https://github.com/Qloak-ai)
 
-It never asks for a private key, seed or recovery phrase. It never signs and never broadcasts. If you paste a
-private key anyway, it refuses the input and does not echo it back.
+> **Not audited.** This is new software. Read every PSBT in your own wallet before signing it, and check the inputs,
+> the destination and the fee. The tool cannot see your wallet, so it cannot know which addresses are really yours.
 
-Node 20.19 or later. Runtime dependencies, pinned to exact versions: `@scure/btc-signer`, `@scure/bip32`,
-`@scure/base` and `@noble/hashes`. All four are widely used and open-source, and each project has had independent
-security audits (see their own security notes; an audit covers the versions it names).
+## What it does
 
-Made by [Qloak](https://qloak-ai.xyz), as the Bitcoin companion to its Quantum Kit.
+- **`explain`** says, in plain words and fully offline, what each address type reveals of its public key and when.
+- **`audit`** takes addresses, an xpub/ypub/zpub or a descriptor and lists the coins behind a revealed key, reading
+  public Esplora APIs (mempool.space and blockstream.info by default) at a polite request rate.
+- **`plan-move`** builds an **unsigned** PSBT (BIP-174) that moves those coins to fresh, never-used addresses taken
+  from your own wallet, with fee-rate options and a dry-run summary.
+- `explain --proposals` tracks the Bitcoin quantum proposals with dates, status and sources.
 
-> **Not audited.** This is new software. Read every PSBT in your own wallet before you sign it, and check the
-> inputs, the destination and the fee. The tool cannot see your wallet, so it cannot know which addresses really
-> belong to you.
+It never asks for a private key, seed or recovery phrase, never signs and never broadcasts. Paste a private key by
+mistake and it refuses the input without echoing it back.
 
-## The honest picture
+Node 20.19 or later. Four runtime dependencies, pinned to exact versions: `@scure/btc-signer`, `@scure/bip32`,
+`@scure/base` and `@noble/hashes`. All are widely used open-source libraries with their own independent security
+audits (see each project's security notes; an audit covers the versions it names).
 
-A large, error-corrected quantum computer running Shor's algorithm could in principle work out a private key from
-its public key. No such machine exists today, and nobody knows when or whether one will. Hashes are not broken
-this way, so what matters now is **which public keys are already on the chain**:
+## Quick start
+
+```sh
+npm install
+npm run build
+node dist/cli/bin.js --help      # or: npm link, then bitcoin-quantum-tools --help
+
+bitcoin-quantum-tools explain p2wpkh
+bitcoin-quantum-tools audit zpub6r...
+bitcoin-quantum-tools plan-move zpub6r... --to bc1q<fresh address from your wallet> --fee-rate hour --dry-run
+```
+
+## Why public keys matter
+
+A large, error-corrected quantum computer running Shor's algorithm could in principle derive a private key from its
+public key. No such machine exists today, and nobody knows when or whether one will. Hash functions are not broken
+this way, so the question today is **which public keys are already on the chain**:
 
 | Type | Looks like | Public key visible |
 | --- | --- | --- |
@@ -39,15 +53,14 @@ this way, so what matters now is **which public keys are already on the chain**:
 | p2wsh | `bc1q...` (62 characters) | after first spend (the script and its keys) |
 | SegWit v2 (BIP-360 draft) | `bc1z...` | **not active: do not use** |
 
-A hashed address that has spent once has shown its key. Anything still on it, or sent to it later, sits behind
-that key. This is why reusing an address matters.
+Once a hashed address has spent, its key is public, and anything still there or sent there later sits behind it.
+That is why address reuse matters.
 
-**Until a soft fork adds a quantum-resistant output type, the best protection is to keep coins on addresses whose
-public key has never been revealed, and never to reuse an address.** That means a hashed type (p2wpkh is the usual
-choice) that has never spent, with each address used only once. When you move coins, spend everything on the
-address in one go.
+**Until a soft fork adds a quantum-resistant output type, the best protection is to hold coins on addresses whose
+public key has never been revealed, and to use each address only once.** In practice: a hashed type (p2wpkh is the
+usual choice) that has never spent. When you move coins, empty the address in a single transaction.
 
-The limits, stated plainly:
+What this does and does not buy you:
 
 - **Spending always reveals the key.** While a sweep waits in the mempool, its keys are public. Only
   post-quantum signatures, which Bitcoin does not have, would close that window. Sign and broadcast promptly.
@@ -65,15 +78,7 @@ The limits, stated plainly:
   with their dates, status, sources and what each would change for your coins if it ever activated (data in
   [src/proposals.ts](src/proposals.ts), last checked 2026-12-07).
 
-## Install
-
-```sh
-npm install
-npm run build
-node dist/cli/bin.js --help      # or: npm link, then bitcoin-quantum-tools --help
-```
-
-## Use
+## Usage
 
 ### explain
 
@@ -200,4 +205,4 @@ Version 0.2.0. Not audited. Not published to npm; install from this repository. 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
